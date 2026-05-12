@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IDS Vendor Comparison — CIP-015</title>
+  <style>
+    :root { --bg:#f0f2f5; --surface:#fff; --border:#e0e0e0; --text:#212121; --muted:#757575; }
+    *{box-sizing:border-box;margin:0;padding:0;}
+    body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;}
+    #app{max-width:1280px;margin:0 auto;padding:24px 16px 60px;}
+
+    /* Header */
+    header{margin-bottom:20px;}
+    header h1{font-size:20px;font-weight:700;margin-bottom:4px;}
+    .meta{color:var(--muted);font-size:12px;margin-bottom:12px;}
+    .callout{border-left:3px solid;padding:10px 14px;border-radius:0 4px 4px 0;margin-bottom:10px;font-size:13px;line-height:1.6;}
+    .ca{background:#fff8e1;border-color:#f9a825;color:#5d4037;}
+    .cb{background:#e3f2fd;border-color:#1976d2;color:#1a237e;}
+
+    /* Vendor selector */
+    #vendor-selector{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin-bottom:24px;display:flex;align-items:center;gap:20px;flex-wrap:wrap;}
+    .vs-label{font-weight:700;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;white-space:nowrap;}
+    .vendor-cb{display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none;}
+    .vendor-cb input{cursor:pointer;width:15px;height:15px;}
+    .vendor-dot{width:11px;height:11px;border-radius:50%;display:inline-block;flex-shrink:0;}
+    .vname{font-size:14px;font-weight:500;}
+
+    /* Sections */
+    .section{margin-bottom:32px;}
+    .sh{font-size:16px;font-weight:700;margin-bottom:6px;padding-bottom:6px;border-bottom:2px solid #e0e0e0;}
+    .si{font-size:13px;color:#546e7a;margin-bottom:10px;line-height:1.6;}
+
+    /* Tables */
+    .tw{overflow-x:auto;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.08);margin-bottom:10px;}
+    table{width:100%;border-collapse:collapse;background:var(--surface);min-width:640px;}
+    thead th{background:#eceff1;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;padding:9px 12px;text-align:left;color:#546e7a;border-bottom:2px solid #cfd8dc;white-space:nowrap;}
+    tbody td{padding:8px 12px;border-bottom:1px solid #f5f5f5;vertical-align:top;font-size:13px;line-height:1.5;}
+    tbody tr:last-child td{border-bottom:none;}
+    tbody tr:hover{background:#fafafa;}
+    td.rc{white-space:nowrap;min-width:140px;}
+    td strong{font-weight:600;}
+
+    /* Verdict */
+    .verdict{background:#f3e5f5;border-left:3px solid #7b1fa2;padding:10px 14px;border-radius:0 4px 4px 0;font-size:13px;color:#4a148c;line-height:1.6;}
+
+    /* Badges */
+    .badge{display:inline-flex;align-items:center;padding:2px 7px;border-radius:10px;font-size:11px;font-weight:700;cursor:pointer;margin:2px 1px;border:none;white-space:nowrap;vertical-align:middle;transition:filter .12s,transform .1s;line-height:1.6;}
+    .badge:hover{filter:brightness(.9);transform:scale(1.06);}
+    .badge:focus{outline:2px solid rgba(0,0,0,.3);outline-offset:1px;}
+    .bS{background:#bbdefb;color:#0d47a1;}
+    .bF{background:#ffcdd2;color:#b71c1c;}
+    .bU{background:#c8e6c9;color:#1b5e20;}
+    .bQ{background:#ffe0b2;color:#bf360c;}
+    .bC{background:#e1bee7;color:#4a148c;}
+    .bK{background:#b2dfdb;color:#004d40;}
+
+    /* Panel overlay */
+    #po{display:none;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:200;}
+    #po.open{display:block;}
+
+    /* Panel */
+    #panel{position:fixed;top:0;right:-460px;bottom:0;width:440px;max-width:92vw;background:var(--surface);box-shadow:-6px 0 32px rgba(0,0,0,.14);z-index:201;transition:right .22s cubic-bezier(.4,0,.2,1);display:flex;flex-direction:column;}
+    #panel.open{right:0;}
+    #ph{display:flex;align-items:flex-start;justify-content:space-between;padding:14px 16px 12px;border-bottom:1px solid var(--border);flex-shrink:0;}
+    #pbadge{margin-bottom:4px;}
+    #ptitle{font-size:14px;font-weight:700;line-height:1.4;}
+    #pclose{background:none;border:none;cursor:pointer;color:#9e9e9e;font-size:22px;line-height:1;padding:2px 6px;flex-shrink:0;margin-left:8px;border-radius:4px;}
+    #pclose:hover{background:#f5f5f5;color:var(--text);}
+    #pdef{padding:12px 16px;background:#fafafa;border-bottom:1px solid var(--border);flex-shrink:0;font-size:13px;line-height:1.65;color:#37474f;max-height:160px;overflow-y:auto;}
+    .def-tier{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:3px;}
+    #pbody{overflow-y:auto;flex:1;padding:12px 16px;}
+    .psl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:10px 0 6px;padding-top:10px;border-top:1px solid var(--border);}
+    .psl:first-child{border-top:none;padding-top:0;margin-top:0;}
+    .pqt{font-size:12px;color:#546e7a;margin-bottom:8px;line-height:1.5;font-style:italic;}
+    .vc{border:1px solid var(--border);border-radius:6px;margin-bottom:10px;overflow:hidden;}
+    .vc.hidden{display:none;}
+    .vch{padding:7px 12px;font-size:12px;font-weight:700;color:#fff;}
+    .vcb{padding:9px 12px;font-size:13px;line-height:1.6;color:var(--text);white-space:pre-wrap;word-break:break-word;}
+    .vcn{color:var(--muted);font-style:italic;font-size:12px;}
+
+    /* Section 14 winner */
+    .wt{color:#1b5e20;font-weight:700;}
+    .wf{color:#0d47a1;font-weight:700;}
+    .wx{color:#6d4c41;font-weight:700;}
+
+    /* Section 15 */
+    .rb{background:var(--surface);border-radius:8px;padding:20px 22px;box-shadow:0 1px 3px rgba(0,0,0,.08);}
+    .rp{background:#e8f5e9;border-left:3px solid #2e7d32;padding:12px 16px;border-radius:0 4px 4px 0;margin-bottom:14px;}
+    .rs{background:#e3f2fd;border-left:3px solid #1565c0;padding:12px 16px;border-radius:0 4px 4px 0;margin-bottom:14px;}
+    .ra{background:#fff3e0;border-left:3px solid #ef6c00;padding:12px 16px;border-radius:0 4px 4px 0;}
+    .rb h3{font-size:14px;font-weight:700;margin-bottom:8px;}
+    .rb ul,.rb ol{padding-left:18px;}
+    .rb li{margin-bottom:6px;font-size:13px;line-height:1.65;}
+    .rb p{font-size:13px;line-height:1.65;margin-bottom:8px;}
+  </style>
+</head>
+<body>
+<div id="app">
+
+<header>
+  <h1>IDS Vendor Evaluation — Comparative Scorecard</h1>
+  <div class="meta">Forescout eyeInspect vs. Tenable OT Security &nbsp;·&nbsp; Electric Machine Control &nbsp;·&nbsp; 2026-05-12</div>
+  <div class="callout ca"><strong>Scope Note:</strong> The lab uses SEL-2740S SDN switches for network segmentation. SDN is the transport infrastructure, not the focus of this evaluation. The IDS sensor receives traffic via a mirror flow rule — functionally equivalent to a traditional SPAN port. This evaluation focuses on OT/ICS monitoring capability, protocol depth, operational fit, and CIP-015 compliance support.</div>
+  <div class="callout cb"><strong>Rating Key:</strong> ✅ Confirmed &nbsp; ⚠️ Partial/Needs Clarification &nbsp; ❌ Not Supported &nbsp; ❓ Unknown<br><strong>Reference Key:</strong> S# = Success, F# = Failure, U# = Usage (IDS_PoC_Success_Criteria.md). Q# = Questionnaire question. Click any badge to see the definition and vendor responses.</div>
+</header>
+
+<div id="vendor-selector">
+  <span class="vs-label">Show vendors:</span>
+  <span id="vload" style="color:var(--muted);font-style:italic;font-size:13px">Loading vendors…</span>
+</div>
+
+<!-- 1. Passive Monitoring -->
+<div class="section">
+  <div class="sh">1. Passive Monitoring &amp; Network Safety</div>
+  <div class="si">The most important baseline for any IDS in a protection relay environment is that it cannot affect operations. Both vendors claim passive monitoring as their primary mode, but the implementations differ.</div>
+  <div class="tw"><table>
+    <thead><tr><th>Aspect</th><th>Forescout</th><th>Tenable OT</th><th>Criteria / Q Ref</th></tr></thead>
+    <tbody>
+      <tr><td>Primary monitoring method</td><td>Passive DPI via SPAN/TAP</td><td>Passive DPI via SPAN/TAP</td><td class="rc"><span class="refs">S1 · Q1.7</span></td></tr>
+      <tr><td>Active scanning default state</td><td><strong>On by default</strong> — SNMP polling, CLI/SSH to switches, DHCP fingerprinting, 802.1x monitoring</td><td><strong>Off by default</strong> — must be explicitly enabled per sensor by an administrator</td><td class="rc"><span class="refs">S1 · F1 · F7 · Q1.7</span></td></tr>
+      <tr><td>Can active features be fully disabled?</td><td>Yes, configurable</td><td>Yes, not applicable by default</td><td class="rc"><span class="refs">S1 · F1 · Q1.7</span></td></tr>
+      <tr><td>Risk to protection VLANs</td><td>⚠️ Active features must be explicitly disabled before deployment on relay segments</td><td>✅ Passive by default; lower risk</td><td class="rc"><span class="refs">S1 · F1 · F7 · Q1.7</span></td></tr>
+      <tr><td>Traffic generated toward monitored devices</td><td>⚠️ Risk unless configured off</td><td>✅ Zero during normal passive operation</td><td class="rc"><span class="refs">S1 · F1 · Q1.7</span></td></tr>
+    </tbody>
+  </table></div>
+  <div class="verdict"><strong>Verdict:</strong> Tenable's passive-first architecture is a better fit for a protection relay environment where injecting any traffic toward relays is unacceptable. Forescout can be made safe but requires deliberate configuration and verification.</div>
+</div>
+
+<!-- 2. IEC-61850 / GOOSE -->
+<div class="section">
+  <div class="sh">2. IEC-61850 / GOOSE Protocol Depth</div>
+  <div class="si">This is the most critical protocol in the lab. GOOSE carries relay protection signals between SEL relays across the PRP pairs, and the RTAC subscribes as a data concentrator.</div>
+  <div class="tw"><table>
+    <thead><tr><th>Capability</th><th>Forescout</th><th>Tenable OT</th><th>Criteria / Q Ref</th></tr></thead>
+    <tbody>
+      <tr><td>IEC-61850 / GOOSE DPI</td><td>✅ Claimed (300+ protocol library)</td><td>✅ Claimed (explicit support)</td><td class="rc"><span class="refs">S4 · Q1.8</span></td></tr>
+      <tr><td>GOOSE APPID identification</td><td>⚠️ Not specifically confirmed</td><td>⚠️ Not specifically confirmed</td><td class="rc"><span class="refs">S4 · S16 · Q1.8</span></td></tr>
+      <tr><td>Dataset reference / logical node mapping</td><td>❓ Not described</td><td>✅ Imports SCD and ICD files — maps logical nodes and data objects before traffic is observed</td><td class="rc"><span class="refs">S4 · S16 · Q1.8</span></td></tr>
+      <tr><td>stNum / sqNum decode visible in UI</td><td>❓ Not addressed</td><td>⚠️ Likely given SCD support — requires lab confirmation</td><td class="rc"><span class="refs">S16 · Q1.8</span></td></tr>
+      <tr><td>GOOSE heartbeat / dropout detection</td><td>❓ Not addressed</td><td>⚠️ Baseline deviation would detect dropout — per-publisher heartbeat interval tracking not confirmed</td><td class="rc"><span class="refs">S5 · F3 · Q1.8</span></td></tr>
+      <tr><td>MMS support</td><td>✅ Listed</td><td>✅ Listed</td><td class="rc"><span class="refs">Q1.8</span></td></tr>
+      <tr><td>ICD file import (IED capability)</td><td>❌ Not mentioned</td><td>✅ Explicitly supported</td><td class="rc"><span class="refs">S4 · Q1.6</span></td></tr>
+      <tr><td>SCD file import (substation configuration)</td><td>❌ Not mentioned</td><td>✅ Explicitly supported</td><td class="rc"><span class="refs">S4 · Q1.6</span></td></tr>
+    </tbody>
+  </table></div>
+  <div class="verdict"><strong>Verdict:</strong> Tenable OT has a materially stronger IEC-61850 story. The ability to import SCD and ICD files means the platform understands the substation architecture before it sees the first packet. Forescout's GOOSE support is asserted but not substantiated with the same depth. Both need lab verification for stNum/sqNum and heartbeat detection.</div>
+</div>
+
+<!-- 3. Other OT Protocols -->
+<div class="section">
+  <div class="sh">3. Other OT Protocol Support</div>
+  <div class="tw"><table>
+    <thead><tr><th>Protocol</th><th>Forescout</th><th>Tenable OT</th><th>Criteria / Q Ref</th></tr></thead>
+    <tbody>
+      <tr><td>DNP3</td><td>✅ Claimed</td><td>✅ With unauthorized command / master address alerting</td><td class="rc"><span class="refs">S6 · Q1.8</span></td></tr>
+      <tr><td>Modbus TCP</td><td>✅ Claimed</td><td>✅ Per-function-code and per-register alerting explicitly described</td><td class="rc"><span class="refs">S7 · Q1.8</span></td></tr>
+      <tr><td>OPC UA / DA</td><td>✅</td><td>✅</td><td class="rc"><span class="refs">Q1.8</span></td></tr>
+      <tr><td>IEC 60870-5-104</td><td>✅</td><td>✅</td><td class="rc"><span class="refs">Q1.8</span></td></tr>
+      <tr><td>ICCP / TASE.2</td><td>✅</td><td>✅</td><td class="rc"><span class="refs">Q1.8</span></td></tr>
+      <tr><td>Protocol anomaly detection depth</td><td>⚠️ General anomaly detection described</td><td>✅ Function codes, register addresses, command details extracted per protocol</td><td class="rc"><span class="refs">S6 · S7 · F8 · Q1.8</span></td></tr>
+      <tr><td>Number of OT protocols supported</td><td>300+</td><td>40+ (deep decode)</td><td class="rc"><span class="refs">Q1.8</span></td></tr>
+    </tbody>
+  </table></div>
+  <div class="verdict"><strong>Verdict:</strong> Forescout claims a larger protocol library (300+), but Tenable provides more specific evidence of depth for the protocols that matter in this environment (Modbus per-register, DNP3 unauthorized master). For this lab, depth on a small set of protocols matters more than breadth.</div>
+</div>
+
+<!-- 4. PRP -->
+<div class="section">
+  <div class="sh">4. PRP (Parallel Redundancy Protocol) Handling</div>
+  <div class="si">Switches 1–4 are in PRP pairs carrying relay GOOSE traffic. A sensor on a mirrored PRP ring will see two copies of every frame. Incorrect handling produces phantom assets or chronic false positives.</div>
+  <div class="tw"><table>
+    <thead><tr><th>Aspect</th><th>Forescout</th><th>Tenable OT</th><th>Criteria / Q Ref</th></tr></thead>
+    <tbody>
+      <tr><td>PRP mentioned in questionnaire response</td><td>❌</td><td>❌</td><td class="rc"><span class="refs">S10 · F5 · Key Question 5</span></td></tr>
+      <tr><td>PRP frame deduplication</td><td>❓ Unknown</td><td>❓ Unknown</td><td class="rc"><span class="refs">S10 · F5</span></td></tr>
+      <tr><td>Risk of phantom assets from duplicate frames</td><td>❓ Unassessed</td><td>❓ Unassessed</td><td class="rc"><span class="refs">F5</span></td></tr>
+      <tr><td>PRP supervision frame handling</td><td>❓ Unknown</td><td>❓ Unknown</td><td class="rc"><span class="refs">S10 · Key Question 5</span></td></tr>
+    </tbody>
+  </table></div>
+  <div class="verdict"><strong>Verdict:</strong> This is a shared gap. Neither vendor addressed PRP. Given the lab topology, this must be a pre-PoC question for both vendors. If either platform double-counts PRP frames, it will fail F5 (persistent duplicate assets) immediately.</div>
+</div>
+
+<!-- 5. Transient Device Detection -->
+<div class="section">
+  <div class="sh">5. Transient Device Detection</div>
+  <div class="tw"><table>
+    <thead><tr><th>Capability</th><th>Forescout</th><th>Tenable OT</th><th>Criteria / Q Ref</th></tr></thead>
+    <tbody>
+      <tr><td>New asset detection from traffic</td><td>✅ Near real-time</td><td>✅ Near real-time (seconds)</td><td class="rc"><span class="refs">S8 · F4 · Q1.11</span></td></tr>
+      <tr><td>Alert content (MAC, port, timestamp)</td><td>✅</td><td>✅</td><td class="rc"><span class="refs">S8 · Q2.13</span></td></tr>
+      <tr><td>Detection without active scanning</td><td>✅</td><td>✅</td><td class="rc"><span class="refs">S8 · Q1.7</span></td></tr>
+      <tr><td>Estimated detection latency</td><td>Near real-time (seconds)</td><td>Subsecond to 2–3 seconds</td><td class="rc"><span class="refs">S8 · F4 · Q2.8</span></td></tr>
+    </tbody>
+  </table></div>
+  <div class="verdict"><strong>Verdict:</strong> Comparable. Both detect new devices from passive traffic observation within seconds.</div>
+</div>
+
+<!-- 6. Baselining -->
+<div class="section">
+  <div class="sh">6. Baselining and False Positive Management</div>
+  <div class="tw"><table>
+    <thead><tr><th>Aspect</th><th>Forescout</th><th>Tenable OT</th><th>Criteria / Q Ref</th></tr></thead>
+    <tbody>
+      <tr><td>Baseline learning approach</td><td>Automatic learning mode with rule creation</td><td>Policy-based with supervised approval — deviations presented for human review</td><td class="rc"><span class="refs">S3 · Q1.11</span></td></tr>
+      <tr><td>Automatic vs. manual approval of new patterns</td><td>Automatic (configurable)</td><td><strong>Manual approval required</strong> — no auto-acceptance of new patterns</td><td class="rc"><span class="refs">S3 · Q1.15</span></td></tr>
+      <tr><td>Baseline adaptation philosophy</td><td>Auto-evolves; user can override</td><td>OT best practice: never auto-approve; all changes correlated with change management</td><td class="rc"><span class="refs">Q1.15</span></td></tr>
+      <tr><td>Manual baseline definition</td><td>✅ Can blacklist/whitelist</td><td>✅ Explicitly define allowed communications before they are observed</td><td class="rc"><span class="refs">Q1.14</span></td></tr>
+      <tr><td>Maintenance window suppression</td><td>✅ Configurable</td><td>✅ Time-based exclusions per source/destination/protocol/operation</td><td class="rc"><span class="refs">S9 · U2 · Q1.13</span></td></tr>
+      <tr><td>Exclusion granularity</td><td>Broad (IP, subnet, device type)</td><td>Fine-grained (source IP + dest IP + port + protocol + time window + specific operation)</td><td class="rc"><span class="refs">S9 · U2 · Q2.24</span></td></tr>
+      <tr><td>Typical steady-state alert volume</td><td>&lt;200/day per 100k endpoints</td><td>&lt;10–20/day post-tuning in stable environment</td><td class="rc"><span class="refs">F6 · Q2.14</span></td></tr>
+      <tr><td>Baseline import/export between sites</td><td>⚠️ Via BigFix plugin — complex</td><td>⚠️ Export as documentation; direct import not supported</td><td class="rc"><span class="refs">Q1.16</span></td></tr>
+      <tr><td>Re-baselining required after maintenance</td><td>No — auto-adapts</td><td>No — maintenance activities generate deviation events that can be whitelisted</td><td class="rc"><span class="refs">S9 · Q1.13</span></td></tr>
+    </tbody>
+  </table></div>
+  <div class="verdict"><strong>Verdict:</strong> Tenable's manual approval model is more appropriate for a CIP environment — automatic baseline adaptation could allow an attacker to gradually normalize malicious behavior. Forescout's automatic model is operationally easier but philosophically misaligned with change management discipline in a protection environment. Tenable's exclusion granularity is notably better.</div>
+</div>
+
+<!-- 7. Alert Investigation & Forensics -->
+<div class="section">
+  <div class="sh">7. Alert Investigation &amp; Forensics</div>
+  <div class="tw"><table>
+    <thead><tr><th>Capability</th><th>Forescout</th><th>Tenable OT</th><th>Criteria / Q Ref</th></tr></thead>
+    <tbody>
+      <tr><td>Per-event PCAP export</td><td>❓ Not described</td><td>✅ Right-click any event → "Export Conversation as PCAP"</td><td class="rc"><span class="refs">S17 · Q2.15</span></td></tr>
+      <tr><td>Full PCAP download (time range)</td><td>❓ Not described</td><td>✅ Download PCAP.gz files from Data Collection section</td><td class="rc"><span class="refs">S17 · Q2.15</span></td></tr>
+      <tr><td>PCAP storage capacity (hardware)</td><td>Not stated</td><td>✅ 2 TB dedicated rolling storage</td><td class="rc"><span class="refs">S17 · Q1.10</span></td></tr>
+      <tr><td>PCAP retention configurability</td><td>❓</td><td>✅ 7 / 30 / 90 day options or selective capture</td><td class="rc"><span class="refs">S17 · Q1.10</span></td></tr>
+      <tr><td>Alert detail (source, dest, protocol, operation)</td><td>✅ Standard fields</td><td>✅ + MITRE ATT&amp;CK technique ID, suggested mitigations</td><td class="rc"><span class="refs">S13 · Q2.13</span></td></tr>
+      <tr><td>MITRE ATT&amp;CK for ICS mapping</td><td>⚠️ Not explicitly described</td><td>✅ 16 techniques across 7 tactics, mapped to built-in policies</td><td class="rc"><span class="refs">Q2.11</span></td></tr>
+      <tr><td>Collaboration (multiple analysts)</td><td>✅ Case management, comments, ServiceNow/JIRA integration</td><td>✅ Shared event status, comments, audit trail; external ITSM via API</td><td class="rc"><span class="refs">Q2.16</span></td></tr>
+      <tr><td>Event retention</td><td>3 days default (configurable)</td><td><strong>Indefinite</strong> — all events retained until manually removed</td><td class="rc"><span class="refs">S13 · CIP R2 · Q2.13</span></td></tr>
+    </tbody>
+  </table></div>
+  <div class="verdict"><strong>Verdict:</strong> Tenable is significantly stronger for incident investigation. Per-event PCAP export is a material capability for CIP-015 R2 evidence and forensic investigation. Forescout's 3-day default event retention is a concern for CIP-015 R2 compliance — extended retention requires SIEM integration. Tenable retains events indefinitely.</div>
+</div>
+
+<!-- 8. Custom Vulnerability Management -->
+<div class="section">
+  <div class="sh">8. Custom Vulnerability Management (SEL Service Bulletins)</div>
+  <div class="si">SEL publishes Service Bulletins for security issues in their devices that frequently have no CVE assigned. The IDS must be able to flag affected devices regardless of CVE availability.</div>
+  <div class="tw"><table>
+    <thead><tr><th>Capability</th><th>Forescout</th><th>Tenable OT</th><th>Criteria / Q Ref</th></tr></thead>
+    <tbody>
+      <tr><td>CVE-based vulnerability detection</td><td>✅ Industrial Threat Library, monthly updates</td><td>✅ Daily plugin updates with VPR scoring</td><td class="rc"><span class="refs">S18 · Q2.3</span></td></tr>
+      <tr><td>OT/ICS-specific CVE library</td><td>✅</td><td>✅</td><td class="rc"><span class="refs">S18 · U11 · Q2.3</span></td></tr>
+      <tr><td>Custom non-CVE vulnerability records</td><td>⚠️ Custom threat feeds supported (CSV, STIX/TAXII, YARA) — asset/firmware matching unclear</td><td>❌ Vulnerability system is plugin/CVE-based; no non-CVE custom record capability described</td><td class="rc"><span class="refs">S19 · Q2.3</span></td></tr>
+      <tr><td>Match custom record to specific firmware version</td><td>❓ Unconfirmed</td><td>❌ Not supported</td><td class="rc"><span class="refs">S19 · Key Question 6</span></td></tr>
+      <tr><td>Custom records persist across threat feed updates</td><td>❓ Unconfirmed</td><td>❌ Not mentioned</td><td class="rc"><span class="refs">S20 · Key Question 6</span></td></tr>
+      <tr><td>Vulnerability priority / risk scoring</td><td>✅ Risk scoring by asset</td><td>✅ VPR score (0–10), updated daily, predicts exploitation likelihood</td><td class="rc"><span class="refs">S18 · Q2.6</span></td></tr>
+    </tbody>
+  </table></div>
+  <div class="verdict"><strong>Verdict:</strong> Neither vendor fully satisfies S19/S20 as written. Forescout is closer — custom threat content imports exist and may be adaptable to SEL Service Bulletins, but firmware-version matching against a specific asset is unconfirmed. Tenable's plugin architecture does not appear to support non-CVE custom records. This requires direct clarification from both vendors before PoC.</div>
+</div>
+
+<!-- 9. CIP-015 Compliance -->
+<div class="section">
+  <div class="sh">9. CIP-015 Compliance Support</div>
+  <div class="tw"><table>
+    <thead><tr><th>Requirement</th><th>Forescout</th><th>Tenable OT</th><th>Criteria / Q Ref</th></tr></thead>
+    <tbody>
+      <tr><td>R1 — Internal network security monitoring</td><td>✅ Asset discovery, traffic analysis, anomaly detection</td><td>✅ Continuous passive monitoring, policy-based detection</td><td class="rc"><span class="refs">S13 · Q3.2</span></td></tr>
+      <tr><td>R2 — Data retention for anomalous events</td><td>⚠️ 3-day default on-platform; requires SIEM for extended retention</td><td>✅ Indefinite on-platform retention; SIEM integration for off-platform</td><td class="rc"><span class="refs">S13 · Q3.3</span></td></tr>
+      <tr><td>R3 — Data protection from unauthorized modification</td><td>✅ Audit logs, RBAC</td><td>✅ Audit logs, RBAC, role-based zone permissions</td><td class="rc"><span class="refs">S14 · Q3.4</span></td></tr>
+      <tr><td>Audit logs (user, timestamp, action)</td><td>✅ Username, IP, timestamp, action, success/fail</td><td>✅ Time, description, user — exportable to syslog</td><td class="rc"><span class="refs">S13 · Q3.5</span></td></tr>
+      <tr><td>Pre-built CIP-015 reports</td><td>✅ CIP-015 mapped dashboards and compliance reports</td><td>⚠️ Compliance Dashboard available; no pre-built CIP-015 PDF report</td><td class="rc"><span class="refs">Q3.1</span></td></tr>
+      <tr><td>Report export formats</td><td>✅ PDF, CSV, DOCX</td><td>⚠️ Executive Summary PDF + raw CSV; no dedicated CIP audit PDF</td><td class="rc"><span class="refs">Q3.7</span></td></tr>
+      <tr><td>Evidence for NERC auditors</td><td>✅ Policy log, compliance status, multi-site export</td><td>⚠️ CSV export of events/findings; no auditor-ready formatted report</td><td class="rc"><span class="refs">Q3.7</span></td></tr>
+    </tbody>
+  </table></div>
+  <div class="verdict"><strong>Verdict:</strong> Forescout has a stronger compliance reporting story — pre-built CIP-015 mapped reports exportable as PDF/DOCX are a meaningful advantage when preparing for a NERC audit. Tenable's compliance tooling requires more manual assembly of evidence. Forescout's 3-day on-platform event retention is a notable weakness for R2 — this must be solved with SIEM integration.</div>
+</div>
+
+<!-- 10. Air-Gapped Operation -->
+<div class="section">
+  <div class="sh">10. Air-Gapped Operation</div>
+  <div class="si">Both platforms are deployed in an isolated lab environment with no internet connectivity.</div>
+  <div class="tw"><table>
+    <thead><tr><th>Aspect</th><th>Forescout</th><th>Tenable OT</th><th>Criteria / Q Ref</th></tr></thead>
+    <tbody>
+      <tr><td>Operates fully air-gapped</td><td>✅</td><td>✅</td><td class="rc"><span class="refs">Q2.5</span></td></tr>
+      <tr><td>License validation without internet</td><td>⚠️ Requires internet or proxy <strong>daily</strong> for license authentication; license revoked after 30 days without validation</td><td>✅ No internet required for licensing or core operation</td><td class="rc"><span class="refs">Q2.5</span></td></tr>
+      <tr><td>Threat intelligence updates (air-gapped)</td><td>✅ Manual file transfer; quarterly + hotfixes</td><td>✅ Manual file transfer; 4 update packages (ISO, DFE, Plugins, IDS sigs)</td><td class="rc"><span class="refs">U11 · Q2.1 · Q2.2 · Q2.3</span></td></tr>
+      <tr><td>Update file sizes</td><td>Not stated</td><td>ISO ~4.5 GB; Plugins ~787 MB; IDS sigs ~13.8 MB; DFE ~38.6 MB</td><td class="rc"><span class="refs">Q2.2</span></td></tr>
+      <tr><td>Core functionality loss without internet</td><td>Minor (license validation only)</td><td>None — over 30% of customers run fully air-gapped</td><td class="rc"><span class="refs">Q2.5</span></td></tr>
+      <tr><td>Monitoring gap during software update</td><td>Minimal (runtime updates no downtime; core upgrades brief restart)</td><td><strong>15–60 minutes</strong> monitoring gap during software updates — explicitly acknowledged</td><td class="rc"><span class="refs">U9 · Q2.18 · Q2.19</span></td></tr>
+    </tbody>
+  </table></div>
+  <div class="verdict"><strong>Verdict:</strong> Tenable has a stronger air-gapped story with no licensing dependency on internet connectivity. Forescout's daily license validation requirement is a meaningful operational concern for a fully isolated substation environment. Tenable's 15–60 minute monitoring gap during software updates is manageable if scheduled during maintenance windows.</div>
+</div>
+
+<!-- 11. High Availability -->
+<div class="section">
+  <div class="sh">11. High Availability &amp; Resilience</div>
+  <div class="tw"><table>
+    <thead><tr><th>Aspect</th><th>Forescout</th><th>Tenable OT</th><th>Criteria / Q Ref</th></tr></thead>
+    <tbody>
+      <tr><td>High availability supported</td><td>✅ Active/standby HA pairing — failover typically within 10 minutes</td><td>❌ HA not currently supported</td><td class="rc"><span class="refs">Q7.5</span></td></tr>
+      <tr><td>Single point of failure</td><td>Mitigated by HA pairing</td><td>⚠️ ICP is a single point of failure</td><td class="rc"><span class="refs">Q7.5</span></td></tr>
+      <tr><td>Remote appliance autonomy during manager outage</td><td>✅ Appliances retain policy/config locally</td><td>N/A</td><td class="rc"><span class="refs">Q7.5</span></td></tr>
+      <tr><td>Disaster recovery</td><td>✅ HA pairs, remote recovery, AES-256 encrypted backups via SFTP/SCP</td><td>✅ Backup/restore via Cockpit; backup size 1.5–5 GB; restores to any hardware or VM</td><td class="rc"><span class="refs">Q2.20 · Q7.6</span></td></tr>
+      <tr><td>Geographic redundancy</td><td>✅ Multi-region cluster failover</td><td>❌ Not built in</td><td class="rc"><span class="refs">Q7.6</span></td></tr>
+    </tbody>
+  </table></div>
+  <div class="verdict"><strong>Verdict:</strong> Forescout wins on resilience. Tenable OT has no HA — the ICP is a single point of failure. For a production substation environment, this would need to be addressed (redundant ICP as a VM on existing infrastructure, or relying on the backup/restore process). In a lab PoC context this is acceptable, but it needs to be in scope for a production decision.</div>
+</div>
+
+<!-- 12. Support & Cost -->
+<div class="section">
+  <div class="sh">12. Support &amp; Operational Cost</div>
+  <div class="tw"><table>
+    <thead><tr><th>Aspect</th><th>Forescout</th><th>Tenable OT</th><th>Criteria / Q Ref</th></tr></thead>
+    <tbody>
+      <tr><td>Base support tier</td><td>24/7/365 included</td><td>12×5 only (business hours)</td><td class="rc"><span class="refs">U10 · Q5.3</span></td></tr>
+      <tr><td>Severity 1 response time (base)</td><td>&lt;1 hour</td><td>24 hours (default)</td><td class="rc"><span class="refs">U10 · Q5.4</span></td></tr>
+      <tr><td>Severity 1 response time (premium)</td><td>&lt;1 hour (included)</td><td>&lt;2 hours (Advanced), &lt;1 hour (Premier) — additional cost</td><td class="rc"><span class="refs">U10 · Q5.4</span></td></tr>
+      <tr><td>24/7 support availability</td><td>✅ Included</td><td>⚠️ Requires premium add-on</td><td class="rc"><span class="refs">U10 · Q5.3</span></td></tr>
+      <tr><td>On-site support</td><td>✅ Available</td><td>❌ Not offered</td><td class="rc"><span class="refs">Q5.3</span></td></tr>
+      <tr><td>Training format</td><td>Instructor-led (3–5 day courses), self-paced Academy</td><td>1-hr self-paced intro (free) + 2-day instructor-led ($2,200 MSRP)</td><td class="rc"><span class="refs">Q5.1 · Q5.2</span></td></tr>
+      <tr><td>Professional services (remote deployment)</td><td>Available — pricing via partner</td><td>$20,800 MSRP (Quick Start Remote)</td><td class="rc"><span class="refs">Q5.5</span></td></tr>
+      <tr><td>Licensing model</td><td>$28,500 per 1,000 devices (minimum)</td><td>$55/asset (100–1,000 assets); ~$30/asset above 1,000</td><td class="rc"><span class="refs">Q6.1 · Q6.2</span></td></tr>
+      <tr><td>Lab-scale cost (est. ~20 assets)</td><td>~$28,500 minimum (1,000-device floor)</td><td>~$1,100</td><td class="rc"><span class="refs">Q6.2</span></td></tr>
+      <tr><td>User community / knowledge base</td><td>✅ Forescout Customer Portal, documentation portal</td><td>✅ Connect.tenable.com, docs.tenable.com, developer portal, GitHub</td><td class="rc"><span class="refs">Q5.6</span></td></tr>
+    </tbody>
+  </table></div>
+  <div class="verdict"><strong>Verdict:</strong> Forescout's 24/7 support included at base is a significant advantage for a protection environment where incidents are always Severity 1. At lab scale, Tenable's per-asset pricing is far more cost-effective. At production scale (hundreds of assets), the gap narrows. Forescout's 1,000-device floor means there's a cost floor regardless of how few assets are being monitored.</div>
+</div>
+
+<!-- 13. Expanded Scope -->
+<div class="section">
+  <div class="sh">13. Expanded Scope (CIP-015-2 Future Requirements)</div>
+  <div class="si">CIP-015-2 is expected to extend monitoring to EACMS, PACS, and SCI around 2029–2030.</div>
+  <div class="tw"><table>
+    <thead><tr><th>Scope</th><th>Forescout</th><th>Tenable OT</th><th>Criteria / Q Ref</th></tr></thead>
+    <tbody>
+      <tr><td>Authentication servers (AD, RADIUS, TACACS+)</td><td>✅ Native integration, monitors authentication events</td><td>⚠️ Tenable Identity Exposure (separate product, additional cost)</td><td class="rc"><span class="refs">Q4.1</span></td></tr>
+      <tr><td>VPN gateways / remote access</td><td>✅ Native integration with Cisco, Palo Alto, Fortinet VPN</td><td>❌ Out of scope for Tenable OT</td><td class="rc"><span class="refs">Q4.2</span></td></tr>
+      <tr><td>Jump / bastion hosts</td><td>✅ Monitors network posture and connections</td><td>⚠️ Vulnerability scanning only; active monitoring out of scope</td><td class="rc"><span class="refs">Q4.3</span></td></tr>
+      <tr><td>Physical access control systems (PACS)</td><td>⚠️ Custom scripting / API; no native integration</td><td>❌ Not addressed</td><td class="rc"><span class="refs">Q4.4</span></td></tr>
+      <tr><td>CIP-EACMS/PACS filtering on shared networks</td><td>✅ Asset tagging and policy filtering</td><td>⚠️ Monitors OT assets only; non-CIP traffic out of scope</td><td class="rc"><span class="refs">Q4.7</span></td></tr>
+    </tbody>
+  </table></div>
+  <div class="verdict"><strong>Verdict:</strong> Forescout has a meaningfully stronger position for CIP-015-2 expanded scope requirements. Tenable OT is explicitly scoped to OT assets — expanded monitoring for EACMS, PACS, and SCI would require separate Tenable products at additional cost.</div>
+</div>
+
+<!-- 14. Summary Scorecard -->
+<div class="section">
+  <div class="sh">14. Summary Scorecard</div>
+  <div class="tw"><table>
+    <thead><tr><th>Category</th><th>Forescout</th><th>Tenable OT</th><th>Winner</th><th>Key Criteria</th></tr></thead>
+    <tbody>
+      <tr><td>Passive monitoring safety</td><td>⚠️ Requires configuration</td><td>✅ Passive by default</td><td class="wt">Tenable</td><td class="rc"><span class="refs">S1 · F1 · F7</span></td></tr>
+      <tr><td>IEC-61850 / GOOSE depth</td><td>⚠️ Asserted, not substantiated</td><td>✅ SCD/ICD import, logical node mapping</td><td class="wt">Tenable</td><td class="rc"><span class="refs">S4 · S5 · S16 · F8</span></td></tr>
+      <tr><td>Other OT protocol depth</td><td>⚠️ Breadth over depth</td><td>✅ Per-function-code, per-register detail</td><td class="wt">Tenable</td><td class="rc"><span class="refs">S6 · S7</span></td></tr>
+      <tr><td>PRP handling</td><td>❓ Not addressed</td><td>❓ Not addressed</td><td class="wx">Tie — both must answer</td><td class="rc"><span class="refs">S10 · F5</span></td></tr>
+      <tr><td>Transient device detection</td><td>✅</td><td>✅</td><td class="wx">Tie</td><td class="rc"><span class="refs">S8 · F4</span></td></tr>
+      <tr><td>Baseline / false positive management</td><td>⚠️ Auto-evolves</td><td>✅ Manual approval, granular exclusions</td><td class="wt">Tenable</td><td class="rc"><span class="refs">S9 · F6 · U2</span></td></tr>
+      <tr><td>Forensics / PCAP per event</td><td>❓ Not confirmed</td><td>✅ Right-click export, 2 TB rolling</td><td class="wt">Tenable</td><td class="rc"><span class="refs">S17</span></td></tr>
+      <tr><td>Custom non-CVE vulnerability records</td><td>⚠️ Partial</td><td>❌ Not supported</td><td class="wf">Forescout</td><td class="rc"><span class="refs">S19 · S20</span></td></tr>
+      <tr><td>CIP-015 compliance reporting</td><td>✅ Pre-built reports, PDF/DOCX export</td><td>⚠️ CSV + executive summary only</td><td class="wf">Forescout</td><td class="rc"><span class="refs">Q3.1 · Q3.7</span></td></tr>
+      <tr><td>CIP-015 R2 data retention</td><td>⚠️ 3-day default; SIEM required</td><td>✅ Indefinite on-platform</td><td class="wt">Tenable</td><td class="rc"><span class="refs">S13 · Q3.3</span></td></tr>
+      <tr><td>Air-gapped licensing</td><td>⚠️ Daily internet validation required</td><td>✅ No internet dependency</td><td class="wt">Tenable</td><td class="rc"><span class="refs">Q2.5</span></td></tr>
+      <tr><td>High availability</td><td>✅ Active/standby HA</td><td>❌ Not supported</td><td class="wf">Forescout</td><td class="rc"><span class="refs">Q7.5</span></td></tr>
+      <tr><td>Support SLA (24/7 Sev 1)</td><td>✅ Included at base</td><td>⚠️ Premium add-on required</td><td class="wf">Forescout</td><td class="rc"><span class="refs">U10 · Q5.3 · Q5.4</span></td></tr>
+      <tr><td>Future CIP-015-2 expanded scope</td><td>✅ EACMS/PACS/VPN capability</td><td>⚠️ OT-only; additional products required</td><td class="wf">Forescout</td><td class="rc"><span class="refs">Q4.1 · Q4.2 · Q4.3 · Q4.4 · Q4.7</span></td></tr>
+      <tr><td>Lab-scale cost</td><td>⚠️ High (1,000-device floor)</td><td>✅ Per-asset pricing</td><td class="wt">Tenable</td><td class="rc"><span class="refs">Q6.1 · Q6.2</span></td></tr>
+    </tbody>
+  </table></div>
+  <div class="verdict"><strong>Overall:</strong> Tenable OT leads on OT/ICS monitoring depth, passive safety, and forensic capability — the things that matter most in a relay protection environment. Forescout leads on platform maturity, resilience, compliance reporting, support SLA, and future-scope readiness.</div>
+</div>
+
+<!-- 15. Recommendation -->
+<div class="section">
+  <div class="sh">15. Recommendation</div>
+  <div class="rb">
+    <div class="rp">
+      <h3>For this PoC, Tenable OT is the stronger candidate for core IDS evaluation</h3>
+      <ul>
+        <li>Safer passive posture for a protection relay environment</li>
+        <li>Deeper IEC-61850/GOOSE support including SCD/ICD file import</li>
+        <li>Per-event PCAP export for CIP-015 R2 evidence</li>
+        <li>Indefinite on-platform event retention</li>
+        <li>Honest, specific responses about capabilities and limitations</li>
+      </ul>
+    </div>
+    <div class="rs">
+      <p><strong>If the evaluation scope expands to EACMS/PACS (CIP-015-2 preparation) or if HA is a hard requirement for production, Forescout must be revisited.</strong> Forescout also has a stronger path for SEL Service Bulletin tracking via custom threat feed ingestion.</p>
+    </div>
+    <div class="ra">
+      <h3>Pre-PoC actions required for both vendors:</h3>
+      <ol>
+        <li>Confirm how the sensor receives traffic from an SDN mirror flow rule (confirm SPAN-equivalent behavior) — <span class="refs">S1 · S2</span></li>
+        <li>Confirm PRP frame deduplication capability — provide documented test results or reference deployment — <span class="refs">S10 · F5</span></li>
+        <li>Clarify custom non-CVE vulnerability record support with asset/firmware-version matching — <span class="refs">S19 · S20 · Key Question 6</span></li>
+        <li>Forescout: provide written confirmation that all active polling (SNMP, CLI, DHCP, 802.1x) is disabled before connection to protection VLANs — <span class="refs">S1 · F1 · F7 · Q1.7</span></li>
+        <li>Tenable: provide written confirmation of GOOSE stNum/sqNum decode visibility in the platform UI — <span class="refs">S16 · Q1.8</span></li>
+      </ol>
+    </div>
+  </div>
+</div>
+
+</div><!-- #app -->
+
+<!-- Panel overlay -->
+<div id="po"></div>
+
+<!-- Slide-in panel -->
+<div id="panel">
+  <div id="ph">
+    <div style="min-width:0">
+      <div id="pbadge"></div>
+      <div id="ptitle"></div>
+    </div>
+    <button id="pclose" aria-label="Close">×</button>
+  </div>
+  <div id="pdef"></div>
+  <div id="pbody"></div>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+var vendors = [];
+var refData = {};
+var active = {};
+var critToQ = {};
+
+async function init(){
+  var vload = document.getElementById('vload');
+  try {
+    var res = await Promise.all([
+      fetch('/api/vendors').then(function(r){return r.json();}),
+      fetch('/ref_data.json').then(function(r){return r.json();})
+    ]);
+    var files = res[0];
+    refData = res[1];
+    var vdata = await Promise.all(files.map(function(f){
+      return fetch('/vendors/'+f).then(function(r){return r.json();});
+    }));
+    vendors = vdata;
+    vendors.forEach(function(v){ active[v.id] = true; });
+    buildSelector();
+    buildMap();
+    convertBadges();
+  } catch(e) {
+    vload.innerHTML = '<span style="color:#c62828">⚠ Could not load data. Is the server running? ('+esc(e.message)+')</span>';
+  }
+}
+
+function buildSelector(){
+  var sel = document.getElementById('vendor-selector');
+  sel.innerHTML = '<span class="vs-label">Show vendors:</span>';
+  vendors.forEach(function(v){
+    var lbl = document.createElement('label');
+    lbl.className = 'vendor-cb';
+    var cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = true;
+    cb.dataset.id = v.id;
+    cb.addEventListener('change', function(){
+      active[v.id] = this.checked;
+      refreshCards();
+    });
+    var dot = document.createElement('span');
+    dot.className = 'vendor-dot';
+    dot.style.background = v.color;
+    var nm = document.createElement('span');
+    nm.className = 'vname';
+    nm.textContent = v.name;
+    lbl.appendChild(cb);
+    lbl.appendChild(dot);
+    lbl.appendChild(nm);
+    sel.appendChild(lbl);
+  });
+}
+
+function buildMap(){
+  document.querySelectorAll('.refs').forEach(function(span){
+    var tokens = span.textContent.split(' · ').map(function(t){return t.trim();}).filter(Boolean);
+    var qs = tokens.filter(function(t){return /^Q\d/.test(t);}).map(function(t){return t.slice(1);});
+    var crits = tokens.filter(function(t){return /^[SFU]\d/.test(t);});
+    crits.forEach(function(c){
+      if(!critToQ[c]) critToQ[c] = [];
+      qs.forEach(function(q){
+        if(critToQ[c].indexOf(q)===-1) critToQ[c].push(q);
+      });
+    });
+  });
+}
+
+function bclass(token){
+  if(/^S\d/.test(token)) return 'bS';
+  if(/^F\d/.test(token)) return 'bF';
+  if(/^U\d/.test(token)) return 'bU';
+  if(/^Q\d/.test(token)) return 'bQ';
+  if(/^CIP\s/.test(token)) return 'bC';
+  if(/^Key\s/.test(token)) return 'bK';
+  return 'bQ';
+}
+
+function convertBadges(){
+  document.querySelectorAll('.refs').forEach(function(span){
+    var tokens = span.textContent.split(' · ').map(function(t){return t.trim();}).filter(Boolean);
+    var frag = document.createDocumentFragment();
+    tokens.forEach(function(token){
+      var btn = document.createElement('button');
+      btn.className = 'badge '+bclass(token);
+      btn.textContent = token;
+      btn.addEventListener('click', function(e){e.stopPropagation(); openPanel(token);});
+      frag.appendChild(btn);
+    });
+    span.replaceWith(frag);
+  });
+}
+
+function openPanel(token){
+  var panel = document.getElementById('panel');
+  var po = document.getElementById('po');
+  var pbadge = document.getElementById('pbadge');
+  var ptitle = document.getElementById('ptitle');
+  var pdef = document.getElementById('pdef');
+  var pbody = document.getElementById('pbody');
+
+  pbadge.innerHTML = '';
+  var chip = document.createElement('span');
+  chip.className = 'badge '+bclass(token);
+  chip.textContent = token;
+  chip.style.cursor = 'default';
+  pbadge.appendChild(chip);
+
+  pdef.innerHTML = '';
+  pbody.innerHTML = '';
+
+  if(/^[SFU]\d/.test(token)){
+    var crit = refData.criteria && refData.criteria[token];
+    if(crit){
+      ptitle.textContent = crit.title;
+      pdef.innerHTML = '<div class="def-tier">'+esc(crit.tier)+' Criterion</div>'+esc(crit.text);
+    } else {
+      ptitle.textContent = token;
+      pdef.textContent = 'No definition found.';
+    }
+    var qnums = critToQ[token] || [];
+    if(qnums.length===0){
+      pbody.innerHTML = '<p style="color:#9e9e9e;font-size:13px;padding:8px 0">No questionnaire questions linked to this criterion in the comparison tables.</p>';
+    } else {
+      qnums.forEach(function(qnum){
+        var qt = (refData.questions && refData.questions[qnum]) || ('Question '+qnum);
+        var sec = document.createElement('div');
+        var lbl = document.createElement('div');
+        lbl.className = 'psl';
+        lbl.textContent = 'Q'+qnum;
+        var qtxt = document.createElement('div');
+        qtxt.className = 'pqt';
+        qtxt.textContent = qt;
+        sec.appendChild(lbl);
+        sec.appendChild(qtxt);
+        vendors.forEach(function(v){ sec.appendChild(makeCard(v, qnum)); });
+        pbody.appendChild(sec);
+      });
+    }
+  } else if(/^Q\d/.test(token)){
+    var qnum = token.slice(1);
+    var qt = (refData.questions && refData.questions[qnum]) || ('Question '+qnum);
+    ptitle.textContent = 'Question '+qnum;
+    pdef.innerHTML = '<div class="def-tier">Questionnaire Question</div>'+esc(qt);
+    vendors.forEach(function(v){ pbody.appendChild(makeCard(v, qnum)); });
+  } else {
+    ptitle.textContent = token;
+    var special = (refData.special && refData.special[token]) || 'No definition found.';
+    pdef.innerHTML = '<div class="def-tier">Reference</div>'+esc(special);
+    pbody.innerHTML = '<p style="color:#9e9e9e;font-size:13px;padding:8px 0;font-style:italic">This is a standards or pre-PoC reference. See linked Q-ref badges for vendor questionnaire responses.</p>';
+  }
+
+  panel.classList.add('open');
+  po.classList.add('open');
+}
+
+function makeCard(vendor, qnum){
+  var card = document.createElement('div');
+  card.className = 'vc' + (active[vendor.id] ? '' : ' hidden');
+  card.dataset.vid = vendor.id;
+  var hdr = document.createElement('div');
+  hdr.className = 'vch';
+  hdr.style.background = vendor.color;
+  hdr.textContent = vendor.name;
+  var body = document.createElement('div');
+  body.className = 'vcb';
+  var resp = vendor.responses && vendor.responses[qnum];
+  if(resp){
+    body.textContent = resp;
+  } else {
+    body.innerHTML = '<span class="vcn">No response recorded for this question.</span>';
+  }
+  card.appendChild(hdr);
+  card.appendChild(body);
+  return card;
+}
+
+function refreshCards(){
+  document.querySelectorAll('.vc[data-vid]').forEach(function(card){
+    var id = card.dataset.vid;
+    card.classList.toggle('hidden', !active[id]);
+  });
+}
+
+function closePanel(){
+  document.getElementById('panel').classList.remove('open');
+  document.getElementById('po').classList.remove('open');
+}
+
+document.getElementById('pclose').addEventListener('click', closePanel);
+document.getElementById('po').addEventListener('click', closePanel);
+document.addEventListener('keydown', function(e){ if(e.key==='Escape') closePanel(); });
+
+function esc(s){
+  return String(s)
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;');
+}
+
+init();
+})();
+</script>
+</body>
+</html>
